@@ -4,7 +4,6 @@ import android.app.PendingIntent
 import android.nfc.NfcAdapter
 import android.nfc.Tag
 import android.os.Bundle
-import android.os.Parcelable
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
 import android.widget.Button
@@ -15,9 +14,11 @@ import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import com.hiddenramblings.tagmo.parcelable
 import com.hiddenramblings.tagmo.nfctech.NTAG215
 import org.json.JSONArray
 import java.io.IOException
+import java.math.BigInteger
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
@@ -127,7 +128,7 @@ class NativeDimensionActivity : AppCompatActivity() {
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         if (operation == Operation.NONE) return
-        val tag = intent.parcelable<Parcelable>(NfcAdapter.EXTRA_TAG) as? Tag ?: return
+        val tag = intent.parcelable<Tag>(NfcAdapter.EXTRA_TAG) ?: return
         try {
             val mifare = NTAG215[tag] ?: throw IOException("Unsupported NFC tag")
             mifare.use {
@@ -184,7 +185,12 @@ class NativeDimensionActivity : AppCompatActivity() {
 private object CharacterCipher {
     private const val DELTA = 0x9E3779B9.toInt()
     private fun u32(v: Long) = v and 0xffffffffL
-    private fun rotateRight(v: Long, n: Int) = u32((v ushr n) or (v shl (32 - n)))
+    private fun rotateRight(v: Long, n: Int): Long {
+        val shift = n and 31
+        val right = v ushr shift
+        val left = v shl ((32 - shift) and 31)
+        return u32(right or left)
+    }
     private fun scramble(uid: ByteArray, count: Int): Long {
         val base = byteArrayOf(-1,-1,-1,-1,-1,-1,-1,0xb7.toByte(),0xd5.toByte(),0xd7.toByte(),0xe6.toByte(),0xe7.toByte(),0xba.toByte(),0x3c,0xa8.toByte(),0xd8.toByte(),0x75,0x47,0x68,0xcf.toByte(),0x23,0xe9.toByte(),0xfe.toByte(),0xaa.toByte())
         uid.copyInto(base, 0, 0, minOf(uid.size, 9)); base[count * 4 - 1] = 0xaa.toByte()
@@ -193,7 +199,7 @@ private object CharacterCipher {
             v = u32(b + rotateRight(v, 25) + rotateRight(v, 10) - v) }
         return v
     }
-    private fun key(uid: String): LongArray { val bytes = uid.chunked(2).map { it.toInt(16).toByte() }.toByteArray(); return longArrayOf(3,4,5,6).map { scramble(bytes,it) }.toLongArray() }
+    private fun key(uid: String): LongArray { val bytes = uid.chunked(2).map { it.toInt(16).toByte() }.toByteArray(); return intArrayOf(3,4,5,6).map { scramble(bytes,it) }.toLongArray() }
     fun encrypt(uid: String, id: Int): ByteArray {
         val k = key(uid); var v0 = id.toLong() and 0xffffffffL; var v1 = v0; var sum = 0L
         repeat(32) { sum = u32(sum + (DELTA.toLong() and 0xffffffffL)); v0 = u32(v0 + ((((v1 shl 4) + k[0]) xor (v1 + sum) xor ((v1 ushr 5) + k[1])) and 0xffffffffL)); v1 = u32(v1 + ((((v0 shl 4) + k[2]) xor (v0 + sum) xor ((v0 ushr 5) + k[3])) and 0xffffffffL)) }

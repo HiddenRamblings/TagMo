@@ -556,4 +556,23 @@
     <string name="disclaimer_general">No statues were harmed in making this product.</string>
 
     <string name="duplicate_reports">Duplicate bug reports are not required</string>
+
+    <string name="native_dimension_title">Dimensions</string>
+    <string name="native_dimension_vehicle_gadget">Vehicle / Gadget</string>
+    <string name="native_dimension_full_upgrades">Full vehicle upgrades</string>
+    <string name="native_dimension_read_button">Read</string>
+    <string name="native_dimension_initial_prompt">Choose a token, then tap Read or Write and hold a tag to the phone.</string>
+    <string name="native_dimension_picker_item">%1$s (%2$d)</string>
+    <string name="native_dimension_unsupported_tag">Unsupported NFC tag</string>
+    <string name="native_dimension_tag_access_error">Could not access this tag.</string>
+    <string name="native_dimension_read_error">Could not read token data</string>
+    <string name="native_dimension_read_status">Read %1$s · %2$s: %3$s</string>
+    <string name="native_dimension_write_status">Wrote %1$s · %2$s: %3$s</string>
+    <string name="native_dimension_upgrade_data_unavailable">Vehicle upgrade data is unavailable</string>
+    <string name="native_dimension_upgrade_data_incomplete">Vehicle upgrade data is incomplete</string>
+    <string-array name="native_dimension_tag_types">
+        <item>NTAG213</item>
+        <item>NTAG215 (experimental)</item>
+        <item>NTAG216 (experimental)</item>
+    </string-array>
 </resources>

@@ -14,6 +14,7 @@ import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import com.hiddenramblings.tagmo.R
 import com.hiddenramblings.tagmo.parcelable
 import com.hiddenramblings.tagmo.nfctech.NTAG215
 import org.json.JSONArray
@@ -43,7 +44,7 @@ class NativeDimensionActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        title = "LEGO Dimensions Tag Editor"
+        title = getString(R.string.native_dimension_title)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         entries = loadEntries()
         val root = LinearLayout(this).apply {
@@ -52,23 +53,26 @@ class NativeDimensionActivity : AppCompatActivity() {
         }
         typeGroup = RadioGroup(this).apply {
             orientation = RadioGroup.HORIZONTAL
-            addView(android.widget.RadioButton(context).apply { id = 1; text = "Character" })
-            addView(android.widget.RadioButton(context).apply { id = 2; text = "Vehicle / Gadget" })
+            addView(android.widget.RadioButton(context).apply { id = 1; text = getString(R.string.amiibo_character) })
+            addView(android.widget.RadioButton(context).apply { id = 2; text = getString(R.string.native_dimension_vehicle_gadget) })
             check(1)
         }
         picker = Spinner(this)
         fullUpgrades = CheckBox(this).apply {
-            text = "Full vehicle upgrades"
+            text = getString(R.string.native_dimension_full_upgrades)
             visibility = android.view.View.GONE
         }
         writeTagType = Spinner(this).apply {
-            adapter = ArrayAdapter(this@NativeDimensionActivity, android.R.layout.simple_spinner_dropdown_item,
-                listOf("NTAG213", "NTAG215 (experimental)", "NTAG216 (experimental)"))
+            adapter = ArrayAdapter.createFromResource(
+                this@NativeDimensionActivity,
+                R.array.native_dimension_tag_types,
+                android.R.layout.simple_spinner_item
+            ).also { it.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
         }
-        status = TextView(this).apply { text = "Choose a token, then tap Read or Write and hold a tag to the phone." }
+        status = TextView(this).apply { text = getString(R.string.native_dimension_initial_prompt) }
         val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        val read = Button(this).apply { text = "Read"; setOnClickListener { begin(Operation.READ) } }
-        val write = Button(this).apply { text = "Write"; setOnClickListener { begin(Operation.WRITE) } }
+        val read = Button(this).apply { text = getString(R.string.native_dimension_read_button); setOnClickListener { begin(Operation.READ) } }
+        val write = Button(this).apply { text = getString(R.string.write); setOnClickListener { begin(Operation.WRITE) } }
         actions.addView(read, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         actions.addView(write, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         root.addView(typeGroup)
@@ -98,7 +102,11 @@ class NativeDimensionActivity : AppCompatActivity() {
     private fun entriesForMode() = entries.filter { (it.id < 1000) == (selectedMode == Mode.CHARACTER) }
     private fun updatePicker() {
         val values = entriesForMode()
-        picker.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, values.map { "${it.name} (${it.id})" })
+        picker.adapter = ArrayAdapter(
+            this,
+            android.R.layout.simple_spinner_dropdown_item,
+            values.map { getString(R.string.native_dimension_picker_item, it.name, it.id) }
+        )
         values.indexOfFirst { it.id == selectedId }.takeIf { it >= 0 }?.let(picker::setSelection)
         if (values.isNotEmpty() && values.none { it.id == selectedId }) selectedId = values.first().id
     }
@@ -115,7 +123,7 @@ class NativeDimensionActivity : AppCompatActivity() {
     }
     private fun begin(next: Operation) {
         operation = next
-        status.text = "Hold an NFC tag to the phone to ${next.name.lowercase()}."
+        status.setText(R.string.topCenterTextMessage)
     }
     override fun onResume() {
         super.onResume()
@@ -130,19 +138,20 @@ class NativeDimensionActivity : AppCompatActivity() {
         if (operation == Operation.NONE) return
         val tag = intent.parcelable<Tag>(NfcAdapter.EXTRA_TAG) ?: return
         try {
-            val mifare = NTAG215[tag] ?: throw IOException("Unsupported NFC tag")
+            val mifare = NTAG215[tag] ?: throw IOException(getString(R.string.native_dimension_unsupported_tag))
             mifare.use {
                 if (operation == Operation.READ) readToken(it, tag) else writeToken(it, tag)
             }
         } catch (error: Exception) {
-            status.text = error.message ?: "Could not access this tag."
+            status.text = error.message ?: getString(R.string.native_dimension_tag_access_error)
             Toast.makeText(this, status.text, Toast.LENGTH_LONG).show()
         } finally {
             operation = Operation.NONE
         }
     }
     private fun readToken(tagDevice: NTAG215, tag: Tag) {
-        val data = tagDevice.readPages(0x23)?.copyOf(16) ?: throw IOException("Could not read token data")
+        val data = tagDevice.readPages(0x23)?.copyOf(16)
+            ?: throw IOException(getString(R.string.native_dimension_read_error))
         val id = if (ByteBuffer.wrap(data, 12, 4).order(ByteOrder.LITTLE_ENDIAN).int == 0) {
             CharacterCipher.decrypt(tag.id.toHexUid(), data.copyOfRange(4, 12))
         } else ByteBuffer.wrap(data, 4, 4).order(ByteOrder.LITTLE_ENDIAN).int
@@ -152,8 +161,11 @@ class NativeDimensionActivity : AppCompatActivity() {
         selectedId = id
         updatePicker()
         fullUpgrades.isChecked = false
-        uid = tag.id.toHexUid()
-        status.text = "Read ${entries.find { it.id == id }?.name ?: "token $id"} · UID $uid"
+        val tagUid = tag.id.toHexUid()
+        uid = tagUid
+        val tokenName = entries.find { it.id == id }?.name
+            ?: "${getString(R.string.unknown)} ($id)"
+        status.text = getString(R.string.native_dimension_read_status, tokenName, getString(R.string.uid), tagUid)
     }
     private fun writeToken(tagDevice: NTAG215, tag: Tag) {
         val tagUid = tag.id.toHexUid()
@@ -176,7 +188,9 @@ class NativeDimensionActivity : AppCompatActivity() {
         val pwdPage = when (writeTagType.selectedItemPosition) { 1 -> 0x85; 2 -> 0xE5; else -> 0x2B }
         tagDevice.writePage(pwdPage, CharacterCipher.password(tagUid))
         uid = tagUid
-        status.text = "Wrote ${entries.find { it.id == tokenId }?.name ?: "token $tokenId"} · UID $tagUid"
+        val tokenName = entries.find { it.id == tokenId }?.name
+            ?: "${getString(R.string.unknown)} ($tokenId)"
+        status.text = getString(R.string.native_dimension_write_status, tokenName, getString(R.string.uid), tagUid)
     }
     private fun ByteArray.toHexUid() = joinToString("") { "%02X".format(it.toInt() and 255) }
     override fun onSupportNavigateUp(): Boolean { finish(); return true }
@@ -228,11 +242,13 @@ private object VehicleUpgradeEncoder {
         val vehicle = (0 until vehicleData.length()).asSequence()
             .map { vehicleData.getJSONObject(it) }
             .firstOrNull { it.getString("ID").toInt() == id }
-            ?: throw IOException("Vehicle upgrade data is unavailable")
+            ?: throw IOException(activity.getString(R.string.native_dimension_upgrade_data_unavailable))
         val mapNumber = vehicle.getString("Map").toInt()
         val matrix = JSONArray(activity.assets.open("dimension/upgrade-map.json").bufferedReader().use { it.readText() })
         val upgradeSymbols = (0 until matrix.length()).map { matrix.getJSONArray(it).getString(mapNumber - 1) }.drop(45).take(25)
-        if (upgradeSymbols.size != 25) throw IOException("Vehicle upgrade data is incomplete")
+        if (upgradeSymbols.size != 25) {
+            throw IOException(activity.getString(R.string.native_dimension_upgrade_data_incomplete))
+        }
 
         val radices = upgradeSymbols.map { symbol ->
             if (symbol.firstOrNull() in listOf('x', 'y', 'z')) symbol.drop(1).toIntOrNull() ?: 0

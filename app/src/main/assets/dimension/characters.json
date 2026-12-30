@@ -218,5 +218,165 @@
     "id": 44,
     "name": "Zane",
     "world": "Ninjago"
+  },
+  {
+    "id": 45,
+    "name": "Green Arrow",
+    "world": "DC Comics"
+  },
+  {
+    "id": 46,
+    "name": "Supergirl",
+    "world": "DC Comics"
+  },
+  {
+    "id": 47,
+    "name": "Abby Yates",
+    "world": "Ghostbuster 2016"
+  },
+  {
+    "id": 48,
+    "name": "Finn",
+    "world": "Adventure Time"
+  },
+  {
+    "id": 49,
+    "name": "Ethan Hunt",
+    "world": "Mission Impossible"
+  },
+  {
+    "id": 50,
+    "name": "Lumpy Space Princess",
+    "world": "Adventure Time"
+  },
+  {
+    "id": 51,
+    "name": "Jake",
+    "world": "Adventure Time"
+  },
+  {
+    "id": 52,
+    "name": "Harry Potter",
+    "world": "Harry Potter"
+  },
+  {
+    "id": 53,
+    "name": "Voldemort",
+    "world": "Harry Potter"
+  },
+  {
+    "id": 54,
+    "name": "Michael Knight",
+    "world": "Knight Rider"
+  },
+  {
+    "id": 55,
+    "name": "B.A. Baracus",
+    "world": "A-Team"
+  },
+  {
+    "id": 56,
+    "name": "Newt",
+    "world": "Fantastic Beasts"
+  },
+  {
+    "id": 57,
+    "name": "Sonic",
+    "world": "Sonic"
+  },
+  {
+    "id": 59,
+    "name": "Gizmo",
+    "world": "Gremlins"
+  },
+  {
+    "id": 60,
+    "name": "Stripe",
+    "world": "Gremlins"
+  },
+  {
+    "id": 61,
+    "name": "E.T.",
+    "world": "E.T."
+  },
+  {
+    "id": 62,
+    "name": "Tina",
+    "world": "Fantastic Beasts"
+  },
+  {
+    "id": 63,
+    "name": "Marceline",
+    "world": "Adventure Time"
+  },
+  {
+    "id": 64,
+    "name": "Bat Girl",
+    "world": "LEGO Batman Movie"
+  },
+  {
+    "id": 65,
+    "name": "Robin",
+    "world": "LEGO Batman Movie"
+  },
+  {
+    "id": 66,
+    "name": "Sloth",
+    "world": "Goonies"
+  },
+  {
+    "id": 67,
+    "name": "Hermione Granger",
+    "world": "Harry Potter"
+  },
+  {
+    "id": 68,
+    "name": "Chase McCain",
+    "world": "LEGO City"
+  },
+  {
+    "id": 69,
+    "name": "Excalibur Batman",
+    "world": "LEGO Batman Movie"
+  },
+  {
+    "id": 70,
+    "name": "Raven",
+    "world": "Teen Titans Go"
+  },
+  {
+    "id": 71,
+    "name": "Beast Boy",
+    "world": "Teen Titans Go"
+  },
+  {
+    "id": 72,
+    "name": "Beetle Juice",
+    "world": "Beetle Juice"
+  },
+  {
+    "id": 73,
+    "name": "Lord Vortech",
+    "world": "Lego Dimensions"
+  },
+  {
+    "id": 74,
+    "name": "Blossom",
+    "world": "Power Puff Girls"
+  },
+  {
+    "id": 75,
+    "name": "Bubbles",
+    "world": "Power Puff Girls"
+  },
+  {
+    "id": 76,
+    "name": "Buttercup",
+    "world": "Power Puff Girls"
+  },
+  {
+    "id": 77,
+    "name": "Star Fire",
+    "world": "Teen Titans Go"
   }
 ]

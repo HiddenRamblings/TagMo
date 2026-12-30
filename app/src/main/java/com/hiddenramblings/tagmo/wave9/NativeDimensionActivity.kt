@@ -56,7 +56,10 @@ class NativeDimensionActivity : AppCompatActivity() {
             check(1)
         }
         picker = Spinner(this)
-        fullUpgrades = CheckBox(this).apply { text = "Full vehicle upgrades"; visibility = android.view.View.GONE }
+        fullUpgrades = CheckBox(this).apply {
+            text = "Full vehicle upgrades"
+            visibility = android.view.View.GONE
+        }
         writeTagType = Spinner(this).apply {
             adapter = ArrayAdapter(this@NativeDimensionActivity, android.R.layout.simple_spinner_dropdown_item,
                 listOf("NTAG213", "NTAG215 (experimental)", "NTAG216 (experimental)"))
@@ -159,6 +162,11 @@ class NativeDimensionActivity : AppCompatActivity() {
             tagDevice.writePage(0x25, encrypted.copyOfRange(4, 8))
             tagDevice.writePage(0x26, ByteArray(4))
         } else {
+            if (fullUpgrades.isChecked) {
+                val upgradeBytes = VehicleUpgradeEncoder.maxUpgrades(this, tokenId)
+                tagDevice.writePage(0x23, upgradeBytes.copyOfRange(0, 4))
+                tagDevice.writePage(0x25, upgradeBytes.copyOfRange(4, 8))
+            }
             val idBytes = ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putInt(tokenId).array()
             tagDevice.writePage(0x24, idBytes)
             tagDevice.writePage(0x26, byteArrayOf(0, 1, 0, 0))
@@ -201,5 +209,44 @@ private object CharacterCipher {
         var v=0L; repeat(8) { i -> val b=ByteBuffer.wrap(base,i*4,4).order(ByteOrder.LITTLE_ENDIAN).int.toLong() and 0xffffffffL;v=u32(b+rotateRight(v,25)+rotateRight(v,10)-v) }
         val raw=ByteBuffer.allocate(4).order(ByteOrder.BIG_ENDIAN).putInt(v.toInt()).array()
         return raw.reversedArray()
+    }
+}
+
+/** Port of LDTagEditor's mixed-radix vehicle upgrade encoder. */
+private object VehicleUpgradeEncoder {
+    private val countBySymbol = mapOf("h" to 5, "b" to 2, "t" to 2, "c" to 9, "s" to 4)
+
+    fun maxUpgrades(activity: AppCompatActivity, id: Int): ByteArray {
+        val vehicleData = JSONArray(activity.assets.open("dimension/vehicles.json").bufferedReader().use { it.readText() })
+        val vehicle = (0 until vehicleData.length()).asSequence()
+            .map { vehicleData.getJSONObject(it) }
+            .firstOrNull { it.getString("ID").toInt() == id }
+            ?: throw IOException("Vehicle upgrade data is unavailable")
+        val mapNumber = vehicle.getString("Map").toInt()
+        val matrix = JSONArray(activity.assets.open("dimension/upgrade-map.json").bufferedReader().use { it.readText() })
+        val upgradeSymbols = (0 until matrix.length()).map { matrix.getJSONArray(it).getString(mapNumber - 1) }.drop(45).take(25)
+        if (upgradeSymbols.size != 25) throw IOException("Vehicle upgrade data is incomplete")
+
+        val radices = upgradeSymbols.map { symbol ->
+            if (symbol.firstOrNull() in listOf('x', 'y', 'z')) symbol.drop(1).toIntOrNull() ?: 0
+            else countBySymbol[symbol.take(1)] ?: 0
+        }
+        val reversedRadices = radices.reversed()
+        val reversedWeights = ArrayList<BigInteger>(25)
+        reversedRadices.forEachIndexed { index, radix ->
+            val weight = if (index == 0) BigInteger.ONE else
+                reversedWeights[index - 1].multiply(BigInteger.valueOf(reversedRadices[index - 1].toLong() + 1L))
+            reversedWeights += weight
+        }
+        val weights = reversedWeights.reversed()
+        var value = BigInteger.ZERO
+        upgradeSymbols.forEachIndexed { index, symbol ->
+            val maximum = if (symbol.firstOrNull() in listOf('x', 'y', 'z')) symbol.drop(1).toIntOrNull() ?: 0 else 1
+            value = value.add(weights[index].multiply(BigInteger.valueOf(maximum.toLong())))
+        }
+        val raw = value.toByteArray().takeLast(8).toByteArray()
+        val padded = ByteArray(8)
+        raw.copyInto(padded, 8 - raw.size)
+        return padded
     }
 }

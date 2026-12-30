@@ -150,6 +150,7 @@ class NativeDimensionActivity : AppCompatActivity() {
         typeGroup.check(if (character) 1 else 2)
         selectedId = id
         updatePicker()
+        fullUpgrades.isChecked = false
         uid = tag.id.toHexUid()
         status.text = "Read ${entries.find { it.id == id }?.name ?: "token $id"} · UID $uid"
     }
